@@ -114,6 +114,36 @@ DATABASE_URL=mysql://user:password@localhost:3306/cashflow
 JWT_SECRET=supersecret
 ```
 
+### 3.1️⃣ Iniciar o banco MySQL (Prisma)
+
+1. Garanta que o MySQL está rodando.
+2. Crie o banco e o usuário (exemplo):
+
+```
+CREATE DATABASE cashflow;
+CREATE USER 'cashflow_user'@'localhost' IDENTIFIED BY 'cashflow_pass';
+GRANT ALL PRIVILEGES ON cashflow.* TO 'cashflow_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+3. Atualize a `DATABASE_URL` com o usuário e senha criados:
+
+```
+DATABASE_URL=mysql://cashflow_user:cashflow_pass@localhost:3306/cashflow
+```
+
+4. Gere a estrutura no banco com Prisma:
+
+```
+npx prisma migrate dev --name init
+```
+
+5. (Opcional) Abrir o Prisma Studio:
+
+```
+npx prisma studio
+```
+
 ### 4️⃣ Rodar migrations
 
 ```

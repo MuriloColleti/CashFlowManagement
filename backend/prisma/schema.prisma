@@ -1,0 +1,252 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(255)
+  email         String         @unique @db.VarChar(255)
+  password      String         @db.VarChar(255)
+  cashs         Cashs[]
+  initialValues InitialValue[] @relation("UserInitialValues")
+  usersGroups   usersGroups[]
+  disable       Int            @default(0)
+  userRoles     UserRole[]
+  categories    Category[]
+  transactions  Transaction[]
+  cashFlows     CashFlow[]
+  auditLogs     AuditLog[]
+  accounts      Account[]
+  costCenters   CostCenter[]
+  approvals     Approval[]
+}
+
+model Cashs {
+  id             Int          @id @default(autoincrement())
+  description    String       @db.VarChar(255)
+  debit          Float
+  credit         Float
+  totalValue     Float
+  initialValue   InitialValue @relation("InitialValueCashs", fields: [initialValueId], references: [id])
+  initialValueId Int
+  date           DateTime
+  type           String       @db.VarChar(255)
+  userId         Int
+  user           User         @relation(fields: [userId], references: [id])
+  disable        Int          @default(0)
+}
+
+model InitialValue {
+  id         Int     @id @default(autoincrement())
+  value      Float
+  user       User    @relation("UserInitialValues", fields: [userId], references: [id])
+  userId     Int
+  fiscalYear Int
+  cashs      Cashs[] @relation("InitialValueCashs")
+}
+
+model usersGroups {
+  id        Int    @id @default(autoincrement())
+  groupName String @db.VarChar(255)
+  userId    Int
+  groupId   Int
+  user      User   @relation(fields: [userId], references: [id])
+}
+
+enum CategoryType {
+  income
+  expense
+}
+
+enum CategoryStatus {
+  active
+  inactive
+}
+
+enum TransactionType {
+  income
+  expense
+}
+
+enum TransactionStatus {
+  pending
+  confirmed
+  reversed
+}
+
+enum AuditAction {
+  create
+  update
+  delete
+  reverse
+  reconcile
+  close_period
+  reopen_period
+}
+
+enum AccountType {
+  cash
+  bank
+  card
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+}
+
+model Category {
+  id           Int            @id @default(autoincrement())
+  name         String         @db.VarChar(255)
+  type         CategoryType
+  status       CategoryStatus @default(active)
+  userId       Int
+  user         User           @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, name, type])
+}
+
+model Transaction {
+  id                    Int               @id @default(autoincrement())
+  description           String            @db.VarChar(255)
+  amount                Float
+  type                  TransactionType
+  date                  DateTime
+  status                TransactionStatus @default(pending)
+  isReconciled          Boolean           @default(false)
+  categoryId            Int
+  userId                Int
+  accountId             Int?
+  costCenterId          Int?
+  currencyId            Int
+  reversedTransactionId Int?
+  category              Category          @relation(fields: [categoryId], references: [id])
+  user                  User              @relation(fields: [userId], references: [id])
+  account               Account?          @relation(fields: [accountId], references: [id])
+  costCenter            CostCenter?       @relation(fields: [costCenterId], references: [id])
+  currency              Currency          @relation(fields: [currencyId], references: [id])
+  reversedTransaction   Transaction?      @relation("Reversal", fields: [reversedTransactionId], references: [id])
+  reversals             Transaction[]     @relation("Reversal")
+  approvals             Approval[]
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+}
+
+model CashFlow {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  periodStart DateTime
+  periodEnd   DateTime
+  balance     Float
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, periodStart, periodEnd])
+}
+
+model AuditLog {
+  id        Int         @id @default(autoincrement())
+  userId    Int
+  action    AuditAction
+  entity    String      @db.VarChar(100)
+  entityId  Int
+  payload   Json?
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id])
+}
+
+model Account {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(255)
+  type         AccountType
+  balance      Float         @default(0)
+  isActive     Boolean       @default(true)
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, name])
+}
+
+model CostCenter {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(255)
+  code         String?       @db.VarChar(50)
+  isActive     Boolean       @default(true)
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, name])
+}
+
+model Currency {
+  id           Int           @id @default(autoincrement())
+  code         String        @unique @db.VarChar(10)
+  name         String        @db.VarChar(100)
+  symbol       String?       @db.VarChar(10)
+  isActive     Boolean       @default(true)
+  transactions Transaction[]
+}
+
+model Approval {
+  id            Int            @id @default(autoincrement())
+  transactionId Int
+  approverId    Int
+  status        ApprovalStatus @default(pending)
+  note          String?        @db.VarChar(255)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  transaction   Transaction    @relation(fields: [transactionId], references: [id])
+  approver      User           @relation(fields: [approverId], references: [id])
+
+  @@unique([transactionId, approverId])
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  userRoles   UserRole[]
+  rolePerms   RolePermission[]
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  code        String           @unique @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  rolePerms   RolePermission[]
+}
+
+model UserRole {
+  id     Int  @id @default(autoincrement())
+  userId Int
+  roleId Int
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+model RolePermission {
+  id           Int        @id @default(autoincrement())
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+}
