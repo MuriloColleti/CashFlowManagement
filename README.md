@@ -15,8 +15,6 @@ Construir uma **API REST profissional** para controle de fluxo de caixa, aplican
 * Testes unitários e E2E
 * Boas práticas de código
 
-> Este projeto foi pensado para demonstrar maturidade técnica compatível com **Desenvolvedor Pleno (inicial)**.
-
 ---
 
 ## 🧠 Stack Utilizada
@@ -287,7 +285,6 @@ npm run test:e2e
 * Arquitetura madura
 * Testes aplicados a domínio crítico
 
-📌 **Conclusão:** projeto alinhado ao nível **Pleno inicial**.
 
 ---
 
@@ -298,5 +295,3 @@ npm run test:e2e
 * Criar dashboard frontend
 
 ---
-
-Se você consegue explicar esse projeto em uma entrevista, **você não é mais júnior**.
